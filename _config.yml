@@ -47,6 +47,8 @@ navbar-links:
   Articles & Media Appearances: "http://billpetti.tumblr.com/tagged/media"
   Other Tools:
     - h2oclasseval R package: "https://github.com/BillPetti/h2oclasseval"
+    - wfhr (NCAA Field Hockey) R package: "https://github.com/BillPetti/wfhr"
+    - NCAA Field Hockey Ranking and Matchup Tool: "https://billpetti.shinyapps.io/ncaa_field_hockey_ranking_tool/"
     - wlaxr (NCAA Women's Lax) R package: "https://github.com/BillPetti/wlaxr"
     - County-level Changes in US Presidential Vote Share app: "https://billpetti.github.io/net_vote_change_12_16/"
     - Sankey Diagram Creator: "https://billpetti.shinyapps.io/sankey_diagram_generator/"
