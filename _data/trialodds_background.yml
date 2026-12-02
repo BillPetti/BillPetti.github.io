@@ -1,0 +1,30 @@
+# Hand-written background for each Trial Odds drug, keyed by the slug in trialodds.json.
+# The daily forecast bot rewrites trialodds.json but never this file.
+# Every field is optional; a drug with no entry shows no background.
+#
+#   indication:    what the drug treats
+#   sponsor:       company seeking approval
+#   status:        where the application stands (e.g. "NDA under review", "CRL issued")
+#   decision_date: FDA target action (PDUFA) date, YYYY-MM-DD
+#   summary:       one or two neutral sentences
+#   timeline:      list of { date: YYYY-MM-DD, event: text }
+#   sources:       list of { label: text, url: https://... }
+#   reviewed:      date this entry was last checked, YYYY-MM-DD
+#
+# TODO: fill in status, decision_date, summary, timeline and sources from primary sources.
+
+cytisinicline:
+  indication: Smoking cessation
+  sponsor: Achieve Life Sciences
+
+retatrutide:
+  indication: Obesity
+  sponsor: Eli Lilly
+
+vamikibart:
+  indication: Uveitic macular edema
+  sponsor: Roche
+
+cagrisema:
+  indication: Obesity
+  sponsor: Novo Nordisk

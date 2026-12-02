@@ -53,6 +53,23 @@ wide: true
   @keyframes to-in-l { from { opacity: 0; transform: translateX(-24px); } }
   @media (prefers-reduced-motion: reduce) { .to-panel.from-r, .to-panel.from-l { animation: none; } }
   .to-meta { font-size: 13px; color: var(--muted); margin: 0 0 20px; }
+  /* Drug background (from _data/trialodds_background.yml): facts, summary, then a closed disclosure. */
+  .to-bg { margin: -8px 0 20px; max-width: 750px; }
+  .to-facts { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; font-size: 14px; color: var(--ink-2); }
+  .to-facts div { display: flex; gap: 6px; }
+  .to-facts dt { font-weight: 400; color: var(--muted); }
+  .to-facts dd { margin: 0; font-weight: 600; color: var(--ink); }
+  .to-bg-sum { margin: 8px 0 0; font-size: 14px; color: var(--ink-2); }
+  .to-bg details { margin-top: 8px; font-size: 14px; color: var(--ink-2); }
+  .to-bg summary { width: max-content; cursor: pointer; color: var(--amber, #8A6400); text-decoration: underline dotted;
+                   text-decoration-color: rgba(138, 100, 0, 0.5); text-underline-offset: 4px; }
+  .to-bg summary:hover, .to-bg summary:focus-visible { text-decoration-style: solid; text-decoration-color: var(--amber, #8A6400); }
+  .to-bg details[open] summary { margin-bottom: 8px; }
+  .to-tl { list-style: none; margin: 0 0 8px; padding: 0 0 0 12px; border-left: 2px solid var(--grid); }
+  .to-tl li { margin: 0 0 4px; }
+  .to-tl time { display: inline-block; min-width: 7.5em; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .to-src { margin: 0 0 4px; }
+  .to-rev { margin: 0; font-size: 13px; color: var(--muted); }
   .to-market { margin: 0 0 32px; }
   .to-picks { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
   .to-pick { font: inherit; font-size: 14px; font-weight: 600; color: var(--ink-2); padding: 5px 12px;
@@ -109,9 +126,12 @@ wide: true
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script id="to-data" type="application/json">{{ site.data.trialodds | jsonify }}</script>
+<script id="to-bg" type="application/json">{{ site.data.trialodds_background | jsonify }}</script>
 <script>
 (function () {
   var data = JSON.parse(document.getElementById("to-data").textContent);
+  var bgData = JSON.parse(document.getElementById("to-bg").textContent) || {};
+  if (typeof bgData !== "object") bgData = {};
   var MODEL = "DART";   // name of the model whose forecasts this page shows
   var css = getComputedStyle(document.querySelector(".to"));
   var C = {};
@@ -261,12 +281,69 @@ wide: true
     if (e.target === faq && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) faq.close();
   });
 
+  // Hand-written drug background: a fact strip, a short summary, and a closed "Background & timeline"
+  // disclosure with dated events, sources and the review date. Returns null when there is nothing to show.
+  // Text goes in with textContent, since it is written by hand rather than generated.
+  function text(tag, cls, s) { var e = el(tag, cls); e.textContent = s; return e; }
+  function isoDate(v) { return typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null; }
+  function background(b) {
+    if (!b || typeof b !== "object") return null;
+    var box = el("div", "to-bg"), any = false;
+    var facts = [["Indication", b.indication], ["Sponsor", b.sponsor], ["Status", b.status],
+                 ["FDA decision date", isoDate(b.decision_date) && longDay(isoDate(b.decision_date))]]
+      .filter(function (f) { return f[1]; });
+    if (facts.length) {
+      var dl = el("dl", "to-facts");
+      facts.forEach(function (f) {
+        var d = el("div"); d.appendChild(text("dt", null, f[0] + ":")); d.appendChild(text("dd", null, String(f[1])));
+        dl.appendChild(d);
+      });
+      box.appendChild(dl); any = true;
+    }
+    if (b.summary) { box.appendChild(text("p", "to-bg-sum", b.summary)); any = true; }
+    var tl = (b.timeline || []).filter(function (x) { return x && x.event; });
+    var src = (b.sources || []).filter(function (x) { return x && /^https?:\/\//.test(x.url || ""); });
+    var rev = isoDate(b.reviewed);
+    if (tl.length || src.length) {
+      var det = el("details");
+      det.appendChild(text("summary", null, tl.length ? "Background & timeline" : "Sources"));
+      if (tl.length) {
+        var ol = el("ol", "to-tl");
+        tl.forEach(function (x) {
+          var li = el("li"), d = isoDate(x.date);
+          if (d) { var tm = text("time", null, longDay(d)); tm.dateTime = d; li.appendChild(tm); }
+          li.appendChild(document.createTextNode(x.event));
+          ol.appendChild(li);
+        });
+        det.appendChild(ol);
+      }
+      if (src.length) {
+        var p = el("p", "to-src");
+        p.appendChild(document.createTextNode("Sources: "));
+        src.forEach(function (x, i) {
+          if (i) p.appendChild(document.createTextNode(" · "));
+          var a = text("a", null, (x.label || x.url) + " ↗");
+          a.href = x.url; a.target = "_blank"; a.rel = "noopener";
+          p.appendChild(a);
+        });
+        det.appendChild(p);
+      }
+      if (rev) det.appendChild(text("p", "to-rev", "Last reviewed " + longDay(rev)));
+      box.appendChild(det); any = true;
+    } else if (rev && any) {
+      box.appendChild(text("p", "to-rev", "Last reviewed " + longDay(rev)));
+    }
+    return any ? box : null;
+  }
+
   // Everything for one drug: meta line, market buttons, charts, FAQ link. Starts hidden.
   function buildTopic(t) {
     var panel = el("div", "to-panel");
     panel.hidden = true;
     panel.appendChild(el("p", "to-meta", "Data through " + longDay(t.updated) +
       (t.kalshi_url ? ' · <a href="' + t.kalshi_url + '" target="_blank" rel="noopener">Kalshi market ↗</a>' : "")));
+    var bg = background(bgData[t.slug]);
+    if (bg) panel.appendChild(bg);
     var outcomes = [];
     t.rows.forEach(function (r) { if (outcomes.indexOf(r.outcome) < 0) outcomes.push(r.outcome); });
     // Button label for a market. Kalshi names most markets by date ("Before Jan 1, 2027"); ones it names
